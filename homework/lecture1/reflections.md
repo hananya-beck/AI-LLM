@@ -67,11 +67,11 @@ Extra questions I tried:
 
 **The quote changes the task from "say something true" to "point at the source".** A model is trained to produce fluent, plausible text, and plausible is not the same as supported. When it must copy the exact passage, it has to find support in the document first. If there is no passage to copy, that is a strong signal, for the model and for us, that the answer isn't there. The quote is also something code can verify, unlike the answer itself.
 
-**The refusal gives the model a valid way out.** Without it, every question looks like a request for an answer, and a model that knows a lot about the topic will fill the gap from general knowledge. That is exactly what happened in 1b, where it gave tips nobody asked it to source. Naming an exact refusal sentence makes "I don't know" a correct, expected answer instead of a failure. All five related-but-not-covered questions were refused, even though the model certainly knows about melatonin, co-sleeping and bedwetting.
+**The refusal gives the model a valid way out.** Without it, every question looks like a request for an answer, and a model that knows a lot about the topic will fill the gap from general knowledge. That is exactly what happened in 1b, where it gave tips nobody asked it to source. Naming an exact refusal sentence makes "I don't know" a correct, expected answer instead of a failure. All four related-but-not-covered questions were refused, even though the model certainly knows about melatonin, co-sleeping and bedwetting.
 
 ### What can my quote check still miss?
 
-- **Claims outside the quote.** The check confirms that the quote is real. It doesn't confirm that the answer says only what the quote says. In question 4, the answer added a sentence that wasn't in the quote. This time it was true, but an invented sentence would have passed the same way.
+- **Claims outside the quote.** The check confirms that the quote is real. It doesn't confirm that the answer says only what the quote says. In the getting-out-of-bed question, the answer added a sentence that wasn't in the quote. This time it was true, but an invented sentence would have passed the same way.
 - **A real quote that doesn't support the answer.** The model could copy a genuine passage and draw the wrong conclusion from it, or quote a passage about a different age group or situation. The check only matches text, not meaning.
 - **Context that changes the meaning.** A quote taken out of context can be real but misleading, for example a sentence that only applies "for children aged 3 and up".
 - **Wrong refusals.** When `found` is false, there is nothing to check. The code can't tell a correct refusal from a refusal that hides an answer the document has, as with the TV question.
