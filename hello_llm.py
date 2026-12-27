@@ -10,6 +10,12 @@ BASE_URL = os.environ.get("LLM_BASE_URL", "http://ai.seatgeek.ts.net")
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-6"
 
+# List prices from the assignment, December 2026, in USD per 1M tokens. Thinking is billed as output.
+PRICES = {
+    HAIKU: {"input": 0.10, "output": 0.50},
+    SONNET: {"input": 2.00, "output": 10.00},
+}
+
 SYSTEM_PROMPT = (
     "You are an experienced parent-guidance counselor. "
     "You speak warmly and without judgment, and you give one practical tip. "
@@ -121,6 +127,23 @@ def json_by_schema(question, runs=2):
         print()
 
 
+def call_cost(model, usage):
+    price = PRICES[model]
+    return (usage.input_tokens * price["input"] + usage.output_tokens * price["output"]) / 1_000_000
+
+
+def compare_costs(question, calls=1000):
+    rows = []
+    for model in [HAIKU, SONNET]:
+        _, usage, elapsed = ask(question, model=model, max_tokens=8000)
+        cost = call_cost(model, usage)
+        rows.append((model, usage.input_tokens, usage.output_tokens, cost, cost * calls, elapsed))
+    print(f"{'model':<18} {'input':>6} {'output':>7} {'1 call':>10} {f'{calls:,} calls':>12} {'wait':>6}")
+    for model, input_tokens, output_tokens, cost, total, elapsed in rows:
+        print(f"{model:<18} {input_tokens:>6} {output_tokens:>7} {f'${cost:.5f}':>10} {f'${total:.2f}':>12} {elapsed:>5.1f}s")
+    print(f"\nSonnet / Haiku cost ratio for this question: {rows[1][3] / rows[0][3]:.1f}x\n")
+
+
 def say_hello(question):
     show("Exercise 1", *ask(question, max_tokens=2000))
 
@@ -136,6 +159,7 @@ STEPS = {
     "1b1": ("Exercise 1b.1: same question with and without a system prompt", TANTRUM_QUESTION, compare_system_prompt),
     "1b2": ("Exercise 1b.2: hard question on Haiku vs Sonnet", HARD_QUESTION, compare_models),
     "1b3": ("Exercise 1b.3: structured output, by asking (a) and by schema (b)", JSON_QUESTION, structured_output),
+    "1b4": ("Exercise 1b.4: price of one call and of 1,000 calls, Haiku vs Sonnet", HARD_QUESTION, compare_costs),
 }
 
 
