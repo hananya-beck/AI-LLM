@@ -16,6 +16,10 @@ SYSTEM_PROMPT = (
     "Answer in one sentence."
 )
 
+HELLO_QUESTION = "Say hello in one sentence."
+
+TANTRUM_QUESTION = "My 4-year-old throws a tantrum every evening at bedtime. What should I do?"
+
 HARD_QUESTION = (
     "I'm home alone with three kids: ages 3, 8 and 13. Dinner ends at 18:45. "
     "The 3-year-old's bedtime routine takes 25 minutes and she must be asleep by 19:45. "
@@ -117,41 +121,58 @@ def json_by_schema(question, runs=2):
         print()
 
 
-def say_hello():
-    show("Exercise 1", *ask("Say hello in one sentence.", max_tokens=100))
+def say_hello(question):
+    show("Exercise 1", *ask(question, max_tokens=2000))
 
 
-def structured_output():
-    json_by_asking(JSON_QUESTION, JSON_SYSTEM_PROMPT, "strict prompt")
-    json_by_asking(JSON_QUESTION, LOOSE_JSON_SYSTEM_PROMPT, "loose prompt", runs=2)
-    json_by_schema(JSON_QUESTION)
+def structured_output(question):
+    json_by_asking(question, JSON_SYSTEM_PROMPT, "strict prompt")
+    json_by_asking(question, LOOSE_JSON_SYSTEM_PROMPT, "loose prompt", runs=2)
+    json_by_schema(question)
 
 
 STEPS = {
-    "1": ("Exercise 1: say hello and print usage", say_hello),
-    "1b1": (
-        "Exercise 1b.1: same question with and without a system prompt",
-        lambda: compare_system_prompt(
-            "My 4-year-old throws a tantrum every evening at bedtime. What should I do?"
-        ),
-    ),
-    "1b2": ("Exercise 1b.2: hard question on Haiku vs Sonnet", lambda: compare_models(HARD_QUESTION)),
-    "1b3": ("Exercise 1b.3: structured output, by asking (a) and by schema (b)", structured_output),
+    "1": ("Exercise 1: say hello and print usage", HELLO_QUESTION, say_hello),
+    "1b1": ("Exercise 1b.1: same question with and without a system prompt", TANTRUM_QUESTION, compare_system_prompt),
+    "1b2": ("Exercise 1b.2: hard question on Haiku vs Sonnet", HARD_QUESTION, compare_models),
+    "1b3": ("Exercise 1b.3: structured output, by asking (a) and by schema (b)", JSON_QUESTION, structured_output),
 }
 
 
+def shorten(text, width=70):
+    return text if len(text) <= width else text[: width - 3] + "..."
+
+
 def parse_args():
-    steps_help = "\n".join(f"  {name:<5} {description}" for name, (description, _) in STEPS.items())
+    steps_help = "\n".join(
+        f"  {name:<5} {description}\n        default question: {shorten(question)}"
+        for name, (description, question, _) in STEPS.items()
+    )
     parser = argparse.ArgumentParser(
         description="Lecture 1 exercises: calling Claude through Aperture.",
-        epilog=f"steps:\n{steps_help}\n\nWith no step given, all steps run in order.",
+        epilog=(
+            f"steps:\n{steps_help}\n\n"
+            "With no step given, all steps run in order.\n"
+            "Each step has a built-in question. Use -q to ask your own question instead;\n"
+            "it replaces the built-in question in every step you run.\n\n"
+            "examples:\n"
+            "  python hello_llm.py 1b2\n"
+            '  python hello_llm.py 1b1 1b3 -q "How do I talk to my child about divorce?"'
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("steps", nargs="*", choices=list(STEPS), metavar="STEP", help="steps to run (see below)")
+    parser.add_argument(
+        "-q", "--question", help="your own question (prompt), used instead of each step's built-in question"
+    )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
-    for step in parse_args().steps or list(STEPS):
-        print(f"===== Step {step}: {STEPS[step][0]} =====")
-        STEPS[step][1]()
+    args = parse_args()
+    for step in args.steps or list(STEPS):
+        description, default_question, run = STEPS[step]
+        question = args.question or default_question
+        print(f"===== Step {step}: {description} =====")
+        print(f"Question: {question}\n")
+        run(question)
