@@ -1,6 +1,6 @@
+import argparse
 import json
 import os
-import sys
 import time
 
 from anthropic import Anthropic
@@ -128,20 +128,30 @@ def structured_output():
 
 
 STEPS = {
-    "1": say_hello,
-    "1b1": lambda: compare_system_prompt(
-        "My 4-year-old throws a tantrum every evening at bedtime. What should I do?"
+    "1": ("Exercise 1: say hello and print usage", say_hello),
+    "1b1": (
+        "Exercise 1b.1: same question with and without a system prompt",
+        lambda: compare_system_prompt(
+            "My 4-year-old throws a tantrum every evening at bedtime. What should I do?"
+        ),
     ),
-    "1b2": lambda: compare_models(HARD_QUESTION),
-    "1b3": structured_output,
+    "1b2": ("Exercise 1b.2: hard question on Haiku vs Sonnet", lambda: compare_models(HARD_QUESTION)),
+    "1b3": ("Exercise 1b.3: structured output, by asking (a) and by schema (b)", structured_output),
 }
 
 
+def parse_args():
+    steps_help = "\n".join(f"  {name:<5} {description}" for name, (description, _) in STEPS.items())
+    parser = argparse.ArgumentParser(
+        description="Lecture 1 exercises: calling Claude through Aperture.",
+        epilog=f"steps:\n{steps_help}\n\nWith no step given, all steps run in order.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("steps", nargs="*", choices=list(STEPS), metavar="STEP", help="steps to run (see below)")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    chosen = sys.argv[1:] or list(STEPS)
-    unknown = [step for step in chosen if step not in STEPS]
-    if unknown:
-        sys.exit(f"Unknown step(s): {', '.join(unknown)}. Choose from: {', '.join(STEPS)}")
-    for step in chosen:
-        print(f"===== Step {step} =====")
-        STEPS[step]()
+    for step in parse_args().steps or list(STEPS):
+        print(f"===== Step {step}: {STEPS[step][0]} =====")
+        STEPS[step][1]()
