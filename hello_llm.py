@@ -1,7 +1,9 @@
+import json
 import os
 import time
 
 from anthropic import Anthropic
+from pydantic import BaseModel, Field
 
 BASE_URL = os.environ.get("LLM_BASE_URL", "http://ai.seatgeek.ts.net")
 HAIKU = "claude-haiku-5-5"
@@ -22,6 +24,30 @@ HARD_QUESTION = (
     "Build me an evening schedule that works, and tell me what to do if the "
     "3-year-old's routine runs 15 minutes late."
 )
+
+JSON_SYSTEM_PROMPT = (
+    "You are an experienced parent-guidance counselor. "
+    "Reply with JSON only, in exactly this shape: "
+    '{"answer": "<your advice in two sentences>", "confidence": <a number from 0 to 1>}'
+)
+
+LOOSE_JSON_SYSTEM_PROMPT = (
+    "You are an experienced parent-guidance counselor. "
+    "Give your answer as JSON with the fields answer and confidence (0 to 1)."
+)
+
+STRUCTURED_SYSTEM_PROMPT = (
+    "You are an experienced parent-guidance counselor. "
+    "Give your advice in two sentences, and rate your confidence from 0 to 1."
+)
+
+JSON_QUESTION = "Is it OK to let my 6-year-old use a tablet for an hour every day?"
+
+
+class Advice(BaseModel):
+    answer: str
+    confidence: float = Field(ge=0, le=1)
+
 
 # Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
 client = Anthropic(base_url=BASE_URL, api_key="aperture")
@@ -59,5 +85,38 @@ def compare_models(question):
         show(model, *ask(question, model=model, max_tokens=8000))
 
 
+def json_by_asking(question, system, label, runs=3):
+    for run in range(1, runs + 1):
+        text, usage, elapsed = ask(question, system=system, max_tokens=2000)
+        print(f"--- (a) {label} run {run} ({elapsed:.1f}s, output_tokens={usage.output_tokens}) ---")
+        try:
+            data = json.loads(text)
+            print("answer:", data["answer"])
+            print("confidence:", data["confidence"], type(data["confidence"]).__name__)
+        except (json.JSONDecodeError, KeyError) as error:
+            print(f"PARSE FAILED: {error!r}")
+            print("raw reply:", repr(text))
+        print()
+
+
+def json_by_schema(question, runs=2):
+    for run in range(1, runs + 1):
+        response = client.messages.parse(
+            model=HAIKU,
+            max_tokens=2000,
+            system=STRUCTURED_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": question}],
+            output_format=Advice,
+        )
+        advice = response.parsed_output
+        print(f"--- (b) run {run} (output_tokens={response.usage.output_tokens}) ---")
+        print("type:", type(advice).__name__)
+        print("answer:", advice.answer)
+        print("confidence:", advice.confidence, type(advice.confidence).__name__)
+        print()
+
+
 if __name__ == "__main__":
-    compare_models(HARD_QUESTION)
+    json_by_asking(JSON_QUESTION, JSON_SYSTEM_PROMPT, "strict prompt")
+    json_by_asking(JSON_QUESTION, LOOSE_JSON_SYSTEM_PROMPT, "loose prompt", runs=2)
+    json_by_schema(JSON_QUESTION)
