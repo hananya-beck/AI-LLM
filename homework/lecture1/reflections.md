@@ -76,3 +76,44 @@ Extra questions I tried:
 - **Context that changes the meaning.** A quote taken out of context can be real but misleading, for example a sentence that only applies "for children aged 3 and up".
 - **Wrong refusals.** When `found` is false, there is nothing to check. The code can't tell a correct refusal from a refusal that hides an answer the document has, as with the TV question.
 - **Answers spread across the document.** Some questions need two passages from different sections. A single `quote` field pushes the model to choose one, or to refuse.
+
+## Exercise 2
+
+Details: [exercise-2.md](exercise-2.md). Model: `Qwen/Qwen2.5-0.5B-Instruct` on my laptop's CPU.
+
+### What changed between the two temperatures
+
+At **0.2**, the runs were near copies. Asked to describe a perfect family Saturday in one sentence, all three runs produced the same sentence word for word, differing only in the last few words. Asked for a workshop name, the same name came back in two of three runs.
+
+At **1.5**, every run went a different way: different activities, different structure, different tone. The variety came with lower quality: clumsy names ("Calm Nighttime Calming Program"), odd details ("relaxed evenings" on a Saturday), and one sentence that ran into the token limit mid-thought. I didn't get full nonsense in these runs, but the quality was clearly less steady.
+
+Temperature reshapes the probabilities of the next token. Low temperature sharpens them, so the most likely token almost always wins and the output repeats. High temperature flattens them, so unlikely tokens get a chance, which brings both variety and mistakes. It changes how adventurous the model is, not how much it knows.
+
+## Closed vs. open
+
+### Closed (Claude)
+
+**What was easy:** the quality. One call gave specific, well-reasoned parent-guidance advice, structured output with a Pydantic schema, and reliable refusals in 1c. There was nothing to install beyond a small library, no model to download, and answers came in 1 to 8 seconds. Switching between Haiku and Sonnet was a one-word change.
+
+**What it cost me:**
+- **Money:** per token, about $2 per 1,000 hard questions on Haiku and $11 on Sonnet, and the whole document is paid for again with every 1c question.
+- **Data leaving my machine:** every question, and in 1c the whole document, went to an external service. For a real parent-guidance service, that means sensitive family details leave the user's control.
+- **Access and limits:** I don't control which models I can use. The company key only allowed `claude-haiku-4-5`, and getting the models I needed meant going through the company gateway and changing libraries.
+- **Control:** no temperature below 1, and the model can change or be retired by the provider.
+
+### Open (local Qwen)
+
+**What I gained:**
+- **Privacy:** nothing left my laptop, so I could send any family detail.
+- **No bill per call:** after a 1 GB download, every call is free, as many as I like.
+- **Control:** full control of sampling (temperature), and the same model gives the same behavior as long as I keep it.
+- **Works offline:** no key, no gateway, no limits.
+
+**What I paid:**
+- **Quality:** fluent but generic advice, with an odd tip and a quick jump to "see a specialist". A 0.5B model is far behind Claude on reasoning, and I wouldn't trust it with the evening-schedule puzzle from 1b.2.
+- **Speed:** 19 seconds to load, and up to 15 seconds per answer on CPU, slower than Claude for a much weaker answer.
+- **Setup and memory:** PyTorch and transformers are large installs, the model takes about 1 GB of disk and several GB of memory while it runs, and on Windows there were extra warnings to understand. A bigger, better open model would need a GPU.
+
+### My conclusion for a parent-guidance advisor
+
+For the main advisor, quality matters most: bad parenting advice can do real harm, so I would use Claude for answering parents. A small local model could still be useful where privacy matters more than depth, for example to detect and remove names and identifying details from a question before it is sent to Claude, or for simple tasks such as sorting questions by topic.
