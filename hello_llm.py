@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 
 from anthropic import Anthropic
@@ -76,8 +77,8 @@ def show(label, text, usage, elapsed):
 
 
 def compare_system_prompt(question):
-    show("Without system prompt", *ask(question))
-    show("With system prompt", *ask(question, system=SYSTEM_PROMPT))
+    show("Without system prompt", *ask(question, max_tokens=2000))
+    show("With system prompt", *ask(question, system=SYSTEM_PROMPT, max_tokens=2000))
 
 
 def compare_models(question):
@@ -116,7 +117,31 @@ def json_by_schema(question, runs=2):
         print()
 
 
-if __name__ == "__main__":
+def say_hello():
+    show("Exercise 1", *ask("Say hello in one sentence.", max_tokens=100))
+
+
+def structured_output():
     json_by_asking(JSON_QUESTION, JSON_SYSTEM_PROMPT, "strict prompt")
     json_by_asking(JSON_QUESTION, LOOSE_JSON_SYSTEM_PROMPT, "loose prompt", runs=2)
     json_by_schema(JSON_QUESTION)
+
+
+STEPS = {
+    "1": say_hello,
+    "1b1": lambda: compare_system_prompt(
+        "My 4-year-old throws a tantrum every evening at bedtime. What should I do?"
+    ),
+    "1b2": lambda: compare_models(HARD_QUESTION),
+    "1b3": structured_output,
+}
+
+
+if __name__ == "__main__":
+    chosen = sys.argv[1:] or list(STEPS)
+    unknown = [step for step in chosen if step not in STEPS]
+    if unknown:
+        sys.exit(f"Unknown step(s): {', '.join(unknown)}. Choose from: {', '.join(STEPS)}")
+    for step in chosen:
+        print(f"===== Step {step} =====")
+        STEPS[step]()

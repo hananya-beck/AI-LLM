@@ -47,3 +47,22 @@ The reply was **cut off mid-list**: it used exactly 200 output tokens, the `max_
 - The system prompt costs input tokens (59 instead of 29), but it cut output from 200 to 42. Output is about 5 times more expensive, so the call got cheaper overall.
 - `max_tokens` doesn't make the model shorter. It only cuts the reply off at the limit, so the length has to come from the prompt.
 - The model wrote "her" even though the question didn't say whether the child is a boy or a girl. It filled in a detail it didn't have.
+
+## Update after 1b.2
+
+From 1b.2 on, `hello_llm.py` uses the `anthropic` library and `claude-haiku-5-5` through Aperture. Each step can still be run on its own:
+
+```bash
+python hello_llm.py 1b1        # one step
+python hello_llm.py 1 1b1      # several steps
+python hello_llm.py            # all steps
+```
+
+On Haiku 5.5 the same experiment needed `max_tokens=2000`. With 200, the reply without a system prompt came back **empty**: all 200 tokens went to thinking. With 2000:
+
+| | Output tokens | Of which thinking | Wait |
+|---|---|---|---|
+| Without system prompt | 1,105 | 156 | 7.6 s |
+| With system prompt | 76 | 0 | 1.3 s |
+
+The lesson is the same as before, and stronger: the system prompt cut the output about 15 times and made the reply about 6 times faster.
