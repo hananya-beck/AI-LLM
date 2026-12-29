@@ -30,7 +30,19 @@ python file_qa.py docs/bedtime-guide.md "How long should the bedtime routine be?
 python local_llm.py 2t
 ```
 
-The server address for Claude comes from the `LLM_BASE_URL` environment variable, which must be set before running `hello_llm.py` or `file_qa.py` (on Windows: `setx LLM_BASE_URL "<gateway address>"`, then open a new terminal).
+`hello_llm.py` and `file_qa.py` read two environment variables:
+
+| Variable | Required | What it is |
+|---|---|---|
+| `LLM_BASE_URL` | Yes | The address of a server that accepts Anthropic's Messages API, for example `https://api.anthropic.com` or a company gateway |
+| `LLM_API_KEY` | Only if the server needs a key | Your API key, for example from the Claude Console. Left unset for Aperture, which needs no key. |
+
+On Windows, set them with `setx` and open a new terminal:
+
+```powershell
+setx LLM_BASE_URL "https://api.anthropic.com"
+setx LLM_API_KEY "sk-ant-..."
+```
 
 ## Why Anthropic's library and Aperture
 
@@ -41,4 +53,4 @@ The course suggests calling Claude with the `openai` library, pointed at Anthrop
 
 So the scripts use Anthropic's own `anthropic` Python library, pointed at Aperture. This gives access to the models the course needs, removes the API key from the environment, and uses the native Messages API, which exposes details the compatibility layer hides, such as separate thinking blocks and thinking-token counts. The full story is in [exercise-1b2.md](homework/lecture1/exercise-1b2.md).
 
-Running these scripts as they are requires access to Aperture. Anyone else can point `LLM_BASE_URL` at `https://api.anthropic.com` and change the placeholder key in the client to read their own key from the `ANTHROPIC_API_KEY` environment variable.
+Without access to Aperture, set `LLM_BASE_URL` to `https://api.anthropic.com` and `LLM_API_KEY` to your own Anthropic API key. No code changes are needed.

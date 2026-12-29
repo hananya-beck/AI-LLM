@@ -23,8 +23,8 @@ def get_client():
     base_url = os.environ.get("LLM_BASE_URL")
     if not base_url:
         sys.exit("Set the LLM_BASE_URL environment variable to the gateway address first.")
-    # Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
-    return Anthropic(base_url=base_url, api_key="aperture")
+    # Aperture authenticates by Tailscale identity and needs no key, but the SDK refuses to start without one.
+    return Anthropic(base_url=base_url, api_key=os.environ.get("LLM_API_KEY", "aperture"))
 
 
 class QAResult(BaseModel):
