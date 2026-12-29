@@ -1,12 +1,13 @@
 import argparse
 import json
 import os
+import sys
 import time
+from functools import cache
 
 from anthropic import Anthropic
 from pydantic import BaseModel, Field
 
-BASE_URL = os.environ.get("LLM_BASE_URL", "http://ai.seatgeek.ts.net")
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-6"
 
@@ -60,14 +61,19 @@ class Advice(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
-# Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
-client = Anthropic(base_url=BASE_URL, api_key="aperture")
+@cache
+def get_client():
+    base_url = os.environ.get("LLM_BASE_URL")
+    if not base_url:
+        sys.exit("Set the LLM_BASE_URL environment variable to the gateway address first.")
+    # Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
+    return Anthropic(base_url=base_url, api_key="aperture")
 
 
 def ask(question, model=HAIKU, system=None, max_tokens=200):
     extra = {"system": system} if system else {}
     start = time.perf_counter()
-    response = client.messages.create(
+    response = get_client().messages.create(
         model=model,
         max_tokens=max_tokens,
         messages=[{"role": "user", "content": question}],
@@ -112,7 +118,7 @@ def json_by_asking(question, system, label, runs=3):
 
 def json_by_schema(question, runs=2):
     for run in range(1, runs + 1):
-        response = client.messages.parse(
+        response = get_client().messages.parse(
             model=HAIKU,
             max_tokens=2000,
             system=STRUCTURED_SYSTEM_PROMPT,

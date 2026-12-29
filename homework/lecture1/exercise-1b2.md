@@ -10,7 +10,7 @@ Goal: ask a harder question that needs a few steps of thinking, run it on `claud
 
 Up to 1b.1, [hello_llm.py](../../hello_llm.py) used the `openai` library against Anthropic's OpenAI-compatible endpoint (`https://api.anthropic.com/v1/`) with my API key. On that key, every model except `claude-haiku-4-5` returned `429 rate_limit_error`. I tested all 16 models the API lists. The key belongs to the company's Claude Console organization, and its workspace only allows the cheapest model, so there was no second model to compare.
 
-SeatGeek has an internal AI gateway, **Aperture**, at `http://ai.seatgeek.ts.net`. Through Aperture, `claude-haiku-5-5` and `claude-sonnet-5-6` both work. But Aperture serves Claude models **only in Anthropic's native format** (`/v1/messages`), not in OpenAI's chat-completions format. The `openai` library got this answer from it:
+My company has an internal AI gateway, **Aperture**. Through Aperture, `claude-haiku-5-5` and `claude-sonnet-5-6` both work. But Aperture serves Claude models **only in Anthropic's native format** (`/v1/messages`), not in OpenAI's chat-completions format. The `openai` library got this answer from it:
 
 ```
 model "claude-haiku-5-5" is available via anthropic_messages, not openai_chat
@@ -23,14 +23,14 @@ So to reach the models the exercise asks for, I switched from the `openai` libra
 | | `openai` library (before) | `anthropic` library (now) |
 |---|---|---|
 | Client | `OpenAI(base_url=..., api_key=...)` | `Anthropic(base_url=..., api_key=...)` |
-| Server | `api.anthropic.com/v1/` | Aperture, `http://ai.seatgeek.ts.net` |
+| Server | `api.anthropic.com/v1/` | Aperture (address in `LLM_BASE_URL`) |
 | API key | `ANTHROPIC_API_KEY` from the environment | Not needed. Aperture knows who I am from Tailscale. The SDK still demands some value, so the code passes a placeholder. |
 | Call | `client.chat.completions.create(...)` | `client.messages.create(...)` |
 | System prompt | A message with `role: "system"` inside `messages` | A separate `system=` parameter |
 | Reply text | `response.choices[0].message.content` | `response.content`, a list of blocks, where the `text` blocks hold the answer |
 | Usage | `prompt_tokens`, `completion_tokens` | `input_tokens`, `output_tokens`, plus `output_tokens_details.thinking_tokens` |
 
-The server address comes from the `LLM_BASE_URL` environment variable, with Aperture as the default. I didn't use `ANTHROPIC_BASE_URL`, because Claude Code reads that variable too: setting it for the whole user account would also reroute Claude Code.
+The server address comes from the `LLM_BASE_URL` environment variable, so the gateway address is not written in the code. I didn't use `ANTHROPIC_BASE_URL`, because Claude Code reads that variable too: setting it for the whole user account would also reroute Claude Code.
 
 ### What we gain
 

@@ -1,11 +1,12 @@
 import argparse
 import os
+import sys
+from functools import cache
 from pathlib import Path
 
 from anthropic import Anthropic
 from pydantic import BaseModel
 
-BASE_URL = os.environ.get("LLM_BASE_URL", "http://ai.seatgeek.ts.net")
 MODEL = "claude-haiku-5-5"
 NOT_FOUND = "I can't find that in the document."
 
@@ -17,8 +18,13 @@ Rules:
 3. If the document does not contain the answer, set "found" to false, set "quote" to an empty string,
    and set "answer" to exactly: {NOT_FOUND}"""
 
-# Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
-client = Anthropic(base_url=BASE_URL, api_key="aperture")
+@cache
+def get_client():
+    base_url = os.environ.get("LLM_BASE_URL")
+    if not base_url:
+        sys.exit("Set the LLM_BASE_URL environment variable to the gateway address first.")
+    # Aperture authenticates by Tailscale identity, but the SDK refuses to start without some key.
+    return Anthropic(base_url=base_url, api_key="aperture")
 
 
 class QAResult(BaseModel):
@@ -46,7 +52,7 @@ def quote_problem(result, document):
 
 
 def ask_document(document, question, model=MODEL):
-    response = client.messages.parse(
+    response = get_client().messages.parse(
         model=model,
         max_tokens=4000,
         system=SYSTEM_PROMPT,

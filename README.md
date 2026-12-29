@@ -30,7 +30,7 @@ python file_qa.py docs/bedtime-guide.md "How long should the bedtime routine be?
 python local_llm.py 2t
 ```
 
-The server address for Claude comes from the `LLM_BASE_URL` environment variable.
+The server address for Claude comes from the `LLM_BASE_URL` environment variable, which must be set before running `hello_llm.py` or `file_qa.py` (on Windows: `setx LLM_BASE_URL "<gateway address>"`, then open a new terminal).
 
 ## Why Anthropic's library and Aperture
 
